@@ -68,24 +68,13 @@ func SearchDocuments(c *gin.Context) {
 	}
 
 	startTime := time.Now()
-	results := utils.SearchIndex.Search(req)
-	total := len(results)
-
 	if req.Page <= 0 {
 		req.Page = 1
 	}
 	if req.PageSize <= 0 {
 		req.PageSize = 20
 	}
-	offset := (req.Page - 1) * req.PageSize
-	end := offset + req.PageSize
-	if offset > total {
-		results = []utils.SearchResult{}
-	} else if end > total {
-		results = results[offset:total]
-	} else {
-		results = results[offset:end]
-	}
+	results, total := utils.SearchIndex.SearchPage(req)
 
 	duration := time.Since(startTime)
 
@@ -104,7 +93,7 @@ func SearchDocuments(c *gin.Context) {
 			"page":      req.Page,
 			"page_size": req.PageSize,
 			"total":     total,
-			"pages":     (int64(total) + int64(req.PageSize) - 1) / int64(req.PageSize),
+			"pages":     total/req.PageSize + min(1, total%req.PageSize),
 		},
 		"query": req.Query,
 		"took":  duration.Milliseconds(),
@@ -279,6 +268,7 @@ func GetSearchHistory(c *gin.Context) {
 		},
 	})
 }
+
 // controller/api.go 追加以下代码
 
 // SubmitEvaluation 提交检索结果的人工评价接口
